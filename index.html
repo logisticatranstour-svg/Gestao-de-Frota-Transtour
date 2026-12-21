@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#082448" />
+  <title>TransTour | Gestão de Frota</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-block">
+        <img src="assets/logo-transtour.png" alt="TransTour Logística" class="brand-logo" />
+        <div class="brand-copy">
+          <strong>Gestão de Frota</strong>
+          <span>Lavagem • Checklist • Evidências</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="dashboard"><span>▦</span> Dashboard</button>
+        <button class="nav-item" data-view="novo"><span>＋</span> Novo registro</button>
+        <button class="nav-item" data-view="frota"><span>▣</span> Frota</button>
+        <button class="nav-item" data-view="historico"><span>◷</span> Histórico</button>
+        <button class="nav-item" data-view="config"><span>⚙</span> Administração</button>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        <div><strong>Protótipo funcional</strong><small>Dados salvos neste navegador</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">TransTour Logística</p>
+          <h1 id="pageTitle">Dashboard da Frota</h1>
+          <p id="pageSubtitle" class="subtitle">Acompanhe lavagens semanais e inspeções mensais em uma única visão.</p>
+        </div>
+        <div class="topbar-actions">
+          <div class="clock-card"><span id="clockDate"></span><strong id="clockTime"></strong></div>
+          <button class="btn btn-primary" data-go="novo">+ Novo registro</button>
+        </div>
+      </header>
+
+      <section id="view-dashboard" class="view active">
+        <div class="filterbar card">
+          <div class="field compact"><label>Ano</label><select id="dashYear"></select></div>
+          <div class="field compact"><label>Mês</label><select id="dashMonth"></select></div>
+          <div class="field compact"><label>Tipo</label><select id="dashType"><option value="">Todos</option><option value="carro">Carro / Utilitário</option><option value="moto">Moto</option></select></div>
+          <div class="field compact"><label>Modelo</label><select id="dashModel"><option value="">Todos</option></select></div>
+          <div class="field compact"><label>Status</label><select id="dashStatus"><option value="">Todos</option><option value="concluido">Concluído</option><option value="andamento">Em andamento</option><option value="pendente">Pendente</option></select></div>
+          <button class="btn btn-ghost" id="clearFilters">Limpar filtros</button>
+        </div>
+
+        <div class="kpis" id="kpiGrid"></div>
+
+        <div class="grid-two">
+          <div class="card section-card">
+            <div class="section-head"><div><p class="eyebrow">Conformidade mensal</p><h2>Lavagem semanal</h2></div><span class="pill">Meta por semanas do mês</span></div>
+            <div id="washProgressList" class="progress-list"></div>
+          </div>
+          <div class="card section-card">
+            <div class="section-head"><div><p class="eyebrow">Controle preventivo</p><h2>Checklist mensal</h2></div><span class="pill">Meta 1/1</span></div>
+            <div id="checkProgressList" class="progress-list"></div>
+          </div>
+        </div>
+
+        <div class="grid-two lower-grid">
+          <div class="card section-card">
+            <div class="section-head"><div><p class="eyebrow">Volume</p><h2>Registros por tipo</h2></div></div>
+            <div id="typeChart" class="bar-chart"></div>
+          </div>
+          <div class="card section-card">
+            <div class="section-head"><div><p class="eyebrow">Qualidade</p><h2>Não conformidades</h2></div></div>
+            <div id="ncList" class="nc-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-novo" class="view">
+        <form id="recordForm" class="record-layout">
+          <div class="card form-main">
+            <div class="section-head"><div><p class="eyebrow">Registro eletrônico</p><h2>Novo controle de frota</h2></div><span id="recordCodePreview" class="pill">Novo registro</span></div>
+            <div class="form-grid three">
+              <div class="field"><label>Tipo de registro *</label><select id="recordType" required><option value="wash">Lavagem semanal</option><option value="check">Checklist / manutenção mensal</option></select></div>
+              <div class="field"><label>Veículo *</label><select id="recordVehicle" required><option value="">Selecione...</option></select></div>
+              <div class="field"><label>KM atual *</label><input id="recordKm" type="number" min="0" placeholder="Ex.: 45218" required></div>
+              <div class="field"><label>Responsável *</label><input id="recordResponsible" type="text" placeholder="Nome completo" required></div>
+              <div class="field"><label>Competência</label><input id="recordCompetence" type="month" required></div>
+              <div class="field" id="weekField"><label>Semana do mês *</label><select id="recordWeek"></select></div>
+            </div>
+            <div id="duplicateWarning" class="alert warning hidden"></div>
+
+            <div id="dynamicChecklist" class="checklist-area"></div>
+
+            <div id="photosArea" class="photo-area">
+              <div class="section-head small"><div><p class="eyebrow">Evidências</p><h3>Fotos obrigatórias da lavagem</h3></div></div>
+              <div class="photo-grid">
+                <label class="upload-box"><span class="upload-icon">＋</span><strong>Foto externa *</strong><small>Frente/lateral do veículo após lavagem</small><input id="photoExternal" type="file" accept="image/*" capture="environment"></label>
+                <label class="upload-box"><span class="upload-icon">＋</span><strong>Foto interna *</strong><small>Cabine/compartimento interno após limpeza</small><input id="photoInternal" type="file" accept="image/*" capture="environment"></label>
+              </div>
+              <div id="photoPreview" class="photo-preview"></div>
+            </div>
+
+            <div class="field"><label>Observações gerais</label><textarea id="recordNotes" rows="4" placeholder="Registre condições relevantes, avarias, pendências ou tratativas."></textarea></div>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" id="resetRecord">Limpar</button>
+              <button type="submit" class="btn btn-primary">Salvar registro</button>
+            </div>
+          </div>
+
+          <aside class="card vehicle-side">
+            <div class="vehicle-identity">
+              <img src="assets/logo-transtour.png" alt="Logo TransTour" class="side-logo">
+              <div id="mascotWrap" class="mascot-wrap empty"><span>Selecione um veículo</span></div>
+            </div>
+            <div id="vehicleSummary" class="vehicle-summary"><p>Os dados do veículo aparecerão aqui automaticamente.</p></div>
+            <div class="rule-box"><strong>Periodicidade</strong><p id="periodicityText">Lavagem: 1 registro por semana.</p></div>
+            <div class="rule-box"><strong>Rastreabilidade</strong><p>A data e a hora são gravadas automaticamente no momento do salvamento.</p></div>
+          </aside>
+        </form>
+      </section>
+
+      <section id="view-frota" class="view">
+        <div class="grid-two fleet-grid">
+          <div class="card section-card">
+            <div class="section-head"><div><p class="eyebrow">Cadastro mestre</p><h2>Veículos</h2></div><button class="btn btn-primary" id="newVehicleBtn">+ Cadastrar veículo</button></div>
+            <div id="fleetList" class="table-wrap"></div>
+          </div>
+          <div class="card section-card" id="vehicleFormCard">
+            <div class="section-head"><div><p class="eyebrow">Administração</p><h2 id="vehicleFormTitle">Novo veículo</h2></div></div>
+            <form id="vehicleForm" class="form-grid two">
+              <input type="hidden" id="vehicleId">
+              <div class="field"><label>Placa *</label><input id="vehiclePlate" maxlength="8" placeholder="ABC1D23" required></div>
+              <div class="field"><label>Tipo *</label><select id="vehicleType" required><option value="carro">Carro / Utilitário</option><option value="moto">Moto</option></select></div>
+              <div class="field"><label>Marca *</label><input id="vehicleBrand" placeholder="Fiat" required></div>
+              <div class="field"><label>Modelo *</label><input id="vehicleModel" placeholder="Fiorino Endurance" required></div>
+              <div class="field"><label>Ano</label><input id="vehicleYear" type="number" min="1980" max="2100" placeholder="2020"></div>
+              <div class="field"><label>Nº da frota</label><input id="vehicleFleetNumber" placeholder="Opcional"></div>
+              <div class="field"><label>Cliente / operação</label><input id="vehicleClient" placeholder="Opcional"></div>
+              <div class="field"><label>Status</label><select id="vehicleStatus"><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></div>
+              <div class="field"><label>KM atual</label><input id="vehicleKm" type="number" min="0" placeholder="0"></div>
+              <div class="field span-2"><label>Observações</label><textarea id="vehicleNotes" rows="3"></textarea></div>
+              <div class="form-actions span-2"><button type="button" class="btn btn-ghost" id="cancelVehicle">Cancelar</button><button type="submit" class="btn btn-primary">Salvar veículo</button></div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-historico" class="view">
+        <div class="card section-card">
+          <div class="section-head"><div><p class="eyebrow">Rastreabilidade</p><h2>Histórico de registros</h2></div><button class="btn btn-ghost" id="exportCsvBtn">Exportar CSV</button></div>
+          <div class="history-filters form-grid four">
+            <div class="field"><label>Buscar placa/modelo</label><input id="historySearch" placeholder="Digite para filtrar"></div>
+            <div class="field"><label>Tipo</label><select id="historyType"><option value="">Todos</option><option value="wash">Lavagem</option><option value="check">Checklist</option></select></div>
+            <div class="field"><label>Mês</label><input id="historyMonth" type="month"></div>
+            <div class="field"><label>Status</label><select id="historyNc"><option value="">Todos</option><option value="nc">Com não conformidade</option><option value="ok">Sem não conformidade</option></select></div>
+          </div>
+          <div id="historyTable" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <section id="view-config" class="view">
+        <div class="grid-two">
+          <div class="card section-card">
+            <div class="section-head"><div><p class="eyebrow">Checklist base</p><h2>Itens configurados</h2></div></div>
+            <p class="muted">Esta primeira versão preserva os itens dos dois modelos enviados e já separa carro/utilitário de moto. Na fase Firebase, estes itens passarão para uma coleção administrativa editável.</p>
+            <div class="config-stats" id="configStats"></div>
+          </div>
+          <div class="card section-card">
+            <div class="section-head"><div><p class="eyebrow">Ambiente</p><h2>Dados do protótipo</h2></div></div>
+            <p class="muted">Use os dados de demonstração apenas para validar o comportamento do painel. Eles ficam salvos no navegador e podem ser apagados.</p>
+            <div class="stack-actions">
+              <button id="seedDemoBtn" class="btn btn-primary">Carregar dados de demonstração</button>
+              <button id="clearDataBtn" class="btn btn-danger">Apagar todos os dados locais</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div id="modal" class="modal hidden"><div class="modal-card"><button class="modal-close" id="modalClose">×</button><div id="modalContent"></div></div></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
