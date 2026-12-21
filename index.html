@@ -11,7 +11,23 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <img src="assets/logo-transtour.png" alt="TransTour Logística" class="login-logo">
+      <p class="eyebrow">Gestão de Frota</p>
+      <h1>Acesso ao painel</h1>
+      <p class="muted">Entre com o usuário cadastrado no Firebase Authentication.</p>
+      <form id="loginForm">
+        <div class="field"><label>E-mail</label><input id="loginEmail" type="email" autocomplete="username" required></div>
+        <div class="field"><label>Senha</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+        <div id="loginError" class="login-error"></div>
+        <button id="loginBtn" class="btn btn-primary login-button" type="submit">Entrar</button>
+      </form>
+    </div>
+  </div>
+  <div id="loadingState" class="loading-state hidden">Sincronizando dados da frota...</div>
+
+  <div class="app-shell auth-locked">
     <aside class="sidebar">
       <div class="brand-block">
         <img src="assets/logo-transtour.png" alt="TransTour Logística" class="brand-logo" />
@@ -29,7 +45,7 @@
       </nav>
       <div class="sidebar-footer">
         <span class="status-dot"></span>
-        <div><strong>Protótipo funcional</strong><small>Dados salvos neste navegador</small></div>
+        <div><strong>Firebase online</strong><small>Sincronização em nuvem</small></div>
       </div>
     </aside>
 
@@ -41,7 +57,9 @@
           <p id="pageSubtitle" class="subtitle">Acompanhe lavagens semanais e inspeções mensais em uma única visão.</p>
         </div>
         <div class="topbar-actions">
+          <div class="user-chip"><small>Conectado como</small><strong id="userEmail">—</strong></div>
           <div class="clock-card"><span id="clockDate"></span><strong id="clockTime"></strong></div>
+          <button class="btn btn-ghost" id="logoutBtn">Sair</button>
           <button class="btn btn-primary" data-go="novo">+ Novo registro</button>
         </div>
       </header>
@@ -173,12 +191,9 @@
             <div class="config-stats" id="configStats"></div>
           </div>
           <div class="card section-card">
-            <div class="section-head"><div><p class="eyebrow">Ambiente</p><h2>Dados do protótipo</h2></div></div>
-            <p class="muted">Use os dados de demonstração apenas para validar o comportamento do painel. Eles ficam salvos no navegador e podem ser apagados.</p>
-            <div class="stack-actions">
-              <button id="seedDemoBtn" class="btn btn-primary">Carregar dados de demonstração</button>
-              <button id="clearDataBtn" class="btn btn-danger">Apagar todos os dados locais</button>
-            </div>
+            <div class="section-head"><div><p class="eyebrow">Ambiente</p><h2>Conexão Firebase</h2></div></div>
+            <p class="muted">Esta versão grava veículos, lavagens e checklists no Cloud Firestore. As evidências fotográficas estão comprimidas e salvas no próprio registro apenas durante a homologação; na produção, migraremos as fotos para o Cloud Storage.</p>
+            <div id="firebaseInfo"></div>
           </div>
         </div>
       </section>
@@ -188,6 +203,10 @@
   <div id="toast" class="toast"></div>
   <div id="modal" class="modal hidden"><div class="modal-card"><button class="modal-close" id="modalClose">×</button><div id="modalContent"></div></div></div>
 
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

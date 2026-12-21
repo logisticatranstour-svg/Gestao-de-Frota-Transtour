@@ -1,34 +1,25 @@
-# TransTour — Gestão de Frota (Protótipo funcional)
+# TransTour — Gestão de Frota V2 Firebase
 
-Primeira versão do painel eletrônico para:
-- Cadastro de veículos por placa;
-- Lavagem semanal com progressão automática por semana do mês;
-- Checklist/manutenção mensal (1/1);
-- Checklists dinâmicos para carro/utilitário e motocicleta;
-- Evidências obrigatórias (2 fotos) na lavagem;
-- Registro de responsável, data/hora e quilometragem;
-- Não conformidades por item;
-- Dashboard por mês, modelo, tipo e status;
-- Histórico, relatório imprimível/PDF e exportação CSV.
+Versão de homologação conectada ao projeto Firebase `trans-tour-gestao-de-frota`.
 
-## Executar
-Abra `index.html` em um navegador moderno. Para evitar restrições do navegador com arquivos locais, prefira um servidor HTTP simples, por exemplo:
+## Recursos ativos
+- Login com Firebase Authentication (e-mail/senha)
+- Cadastro de veículos no Cloud Firestore (`veiculos`)
+- Lavagens semanais no Firestore (`lavagens`)
+- Checklists mensais no Firestore (`checklists`)
+- Usuário autenticado registrado em `usuarios`
+- Dashboard e histórico sincronizados em tempo real
+- Bloqueio de duplicidade por veículo + competência + semana/mês
+- Duas fotos obrigatórias na lavagem, comprimidas e armazenadas no documento **somente para homologação**
+- Relatório imprimível / PDF pelo navegador
 
-```bash
-python -m http.server 8080
-```
+## Publicação
+Suba todos os arquivos desta pasta para um repositório GitHub separado e publique via GitHub Pages.
 
-Depois acesse `http://localhost:8080`.
+Antes de testar no GitHub Pages, adicione o domínio do Pages em:
+Firebase Console > Authentication > Configurações > Domínios autorizados.
 
-## Armazenamento desta versão
-O protótipo usa `localStorage` do navegador. É adequado para homologação visual e funcional, mas **não para produção multiusuário**.
+Exemplo de domínio: `kaskatas10-oss.github.io`.
 
-## Próxima fase — produção online
-Migrar persistência para Firebase:
-- Firebase Authentication;
-- Cloud Firestore;
-- Firebase Storage (fotos);
-- regras por perfil;
-- data/hora do servidor;
-- PDFs persistentes;
-- implantação em GitHub Pages ou Firebase Hosting.
+## Próxima etapa recomendada
+Migrar as fotos para Cloud Storage e implementar RBAC (Administrador / Gestor / Operador / Consulta) com regras mais restritivas.
