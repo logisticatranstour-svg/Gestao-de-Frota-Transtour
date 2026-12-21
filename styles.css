@@ -17,3 +17,59 @@
 .env-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.env-grid>div{background:#f6f8fb;border:1px solid #e7edf4;border-radius:12px;padding:12px;display:flex;flex-direction:column}.env-grid small{color:#718096;font-size:10px}.env-grid strong{font-size:12px;color:#0b294d;overflow-wrap:anywhere}
 .toast.success{border-left:4px solid #22a447}.toast.error{border-left:4px solid #d92d20}
 @media (max-width:900px){.user-chip{display:none}.login-card{padding:25px}.env-grid{grid-template-columns:1fr}}
+
+/* Ajustes V3 - identidade visual, seleção e impressão */
+.brand-logo,.side-logo{background:#fff;padding:6px;border:1px solid #e7edf4}
+.report-header{display:flex;align-items:center;gap:18px;padding-bottom:14px;margin-bottom:14px;border-bottom:2px solid #e8edf3}
+.report-header h2{margin:3px 0 0}
+.report-logo{width:150px;height:82px;object-fit:contain;background:#fff}
+.report-notes{margin-top:14px;padding:11px 12px;background:#f7f9fc;border-radius:9px;font-size:10px}
+.report-signature{margin-top:22px;padding-top:12px;border-top:1px solid #dfe6ef;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.report-signature span,.report-signature small{font-size:8px;color:var(--muted)}
+.report-signature strong{font-size:10px;color:var(--navy)}
+
+@page{size:A4;margin:12mm}
+@media print{
+  html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}
+  .app-shell,.toast,.login-screen,.loading-state{display:none!important}
+  .modal{position:static!important;inset:auto!important;display:block!important;background:#fff!important;padding:0!important;margin:0!important;width:100%!important;height:auto!important;overflow:visible!important}
+  .modal-card{display:block!important;max-width:none!important;width:100%!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0!important}
+  .modal-close,.report-actions{display:none!important}
+  .report{display:block!important;width:100%!important;margin:0!important;padding:0!important;color:#172033!important}
+  .report-header{display:flex!important;align-items:center!important;gap:14px!important;margin:0 0 12px!important;padding:0 0 10px!important;border-bottom:2px solid #dfe6ef!important;break-inside:avoid;page-break-inside:avoid}
+  .report-logo{display:block!important;width:125px!important;height:68px!important;object-fit:contain!important;background:#fff!important}
+  .report-header h2{font-size:17px!important;margin:2px 0 0!important}
+  .report-header .eyebrow{font-size:8px!important}
+  .report-meta{grid-template-columns:repeat(3,1fr)!important;gap:6px!important;break-inside:avoid;page-break-inside:avoid}
+  .report-meta div{padding:7px!important;background:#f7f9fc!important;border:1px solid #edf1f4!important}
+  .report-meta small{font-size:7px!important}.report-meta strong{font-size:9px!important}
+  .report-items{margin-top:10px!important}
+  .report-item{padding:5px 6px!important;font-size:8.5px!important;break-inside:avoid;page-break-inside:avoid}
+  .report-item small{font-size:7px!important}
+  .report-notes,.report-signature,.report-photos{break-inside:avoid;page-break-inside:avoid}
+  .report-photos img{max-height:190px!important}
+}
+
+
+/* V4 - trilha ambiente */
+.audio-toggle{
+  white-space:nowrap;
+  min-width:112px;
+}
+.audio-toggle[aria-pressed="true"]{
+  border-color:#b9cfe6;
+  background:#f7fbff;
+  color:#0b4f86;
+}
+.audio-toggle[aria-pressed="false"]{
+  color:#697586;
+}
+#ambientAudio{display:none}
+@media(max-width:760px){
+  .audio-toggle{min-width:auto;font-size:0;padding:9px 11px}
+  .audio-toggle::before{content:"🔊";font-size:16px}
+  .audio-toggle[aria-pressed="false"]::before{content:"🔇"}
+}
+@media print{
+  .audio-toggle,#ambientAudio{display:none!important}
+}

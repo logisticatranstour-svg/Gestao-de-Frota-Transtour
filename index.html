@@ -59,6 +59,7 @@
         <div class="topbar-actions">
           <div class="user-chip"><small>Conectado como</small><strong id="userEmail">—</strong></div>
           <div class="clock-card"><span id="clockDate"></span><strong id="clockTime"></strong></div>
+          <button class="btn btn-ghost audio-toggle" id="audioToggle" type="button" aria-pressed="true" title="Ativar ou silenciar a trilha ambiente">🔊 Música</button>
           <button class="btn btn-ghost" id="logoutBtn">Sair</button>
           <button class="btn btn-primary" data-go="novo">+ Novo registro</button>
         </div>
@@ -202,6 +203,10 @@
 
   <div id="toast" class="toast"></div>
   <div id="modal" class="modal hidden"><div class="modal-card"><button class="modal-close" id="modalClose">×</button><div id="modalContent"></div></div></div>
+
+  <audio id="ambientAudio" loop preload="metadata">
+    <source src="assets/audio/gentle-talk.mp3" type="audio/mpeg">
+  </audio>
 
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>

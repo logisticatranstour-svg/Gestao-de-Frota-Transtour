@@ -7,6 +7,60 @@ let currentView = 'dashboard';
 let unsubscribers = [];
 let appReady = false;
 
+const MUSIC_PREF_KEY = 'transtour_frota_music_enabled';
+const ambientAudio = $('#ambientAudio');
+let musicEnabled = localStorage.getItem(MUSIC_PREF_KEY) !== 'off';
+
+function updateAudioButton(){
+  const btn = $('#audioToggle');
+  if(!btn)return;
+  btn.textContent = musicEnabled ? '🔊 Música' : '🔇 Silenciado';
+  btn.setAttribute('aria-pressed', String(musicEnabled));
+  btn.title = musicEnabled ? 'Silenciar trilha ambiente' : 'Ativar trilha ambiente';
+}
+async function startAmbientMusic(){
+  if(!ambientAudio || !musicEnabled)return;
+  ambientAudio.volume = 0.14;
+  try{ await ambientAudio.play(); }catch(err){ /* Autoplay pode ser bloqueado até a primeira interação. */ }
+}
+function stopAmbientMusic(){
+  if(!ambientAudio)return;
+  ambientAudio.pause();
+}
+function setMusicEnabled(enabled){
+  musicEnabled = !!enabled;
+  localStorage.setItem(MUSIC_PREF_KEY, musicEnabled ? 'on' : 'off');
+  updateAudioButton();
+  if(musicEnabled) startAmbientMusic(); else stopAmbientMusic();
+}
+function playCompletionChime(){
+  if(!musicEnabled)return;
+  try{
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if(!AudioCtx)return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [523.25,659.25,783.99].forEach((freq,i)=>{
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.type='sine'; osc.frequency.value=freq;
+      gain.gain.setValueAtTime(0.0001, now+i*0.09);
+      gain.gain.exponentialRampToValueAtTime(0.055, now+i*0.09+0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now+i*0.09+0.16);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now+i*0.09); osc.stop(now+i*0.09+0.18);
+    });
+    setTimeout(()=>ctx.close().catch(()=>{}),700);
+  }catch(err){}
+}
+function armAmbientOnInteraction(){
+  if(!musicEnabled)return;
+  const resume=()=>{startAmbientMusic();};
+  document.addEventListener('pointerdown',resume,{once:true});
+  document.addEventListener('keydown',resume,{once:true});
+}
+updateAudioButton();
+armAmbientOnInteraction();
+
 const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const carChecklist = [
  ['Identificação e painel',['Nível de combustível','Luzes de advertência - painel','Extintor de incêndio','Banco (danos)','Tapetes','Rádio / multimídia','Alarme','Acendedor / tomada 12V','Documentos do veículo','Retirada de pertences pessoais','Antena','Rack']],
@@ -108,6 +162,20 @@ function renderRecordForm(){
 }
 function checkRow(item,gi,ii){ const k=`g${gi}i${ii}`; return `<div class="check-row" data-item="${escapeHtml(item)}"><div class="check-label"><strong>${escapeHtml(item)}</strong><small>Marque a condição verificada</small></div><div class="status-options"><input type="radio" id="${k}y" name="${k}" value="yes"><label class="status-yes" for="${k}y">✓ Sim</label><input type="radio" id="${k}n" name="${k}" value="no"><label class="status-no" for="${k}n">✕ Não</label><input type="radio" id="${k}a" name="${k}" value="na"><label class="status-na" for="${k}a">— N/A</label></div><div class="nc-note"><input type="text" placeholder="Descreva a não conformidade / ação necessária"></div></div>`; }
 $('#dynamicChecklist').addEventListener('change',e=>{if(e.target.type==='radio'){const row=e.target.closest('.check-row');row.querySelector('.nc-note').classList.toggle('show',e.target.value==='no')}});
+// Permite desmarcar a opção atual clicando novamente no mesmo botão.
+$('#dynamicChecklist').addEventListener('click',e=>{
+  const label=e.target.closest('.status-options label');
+  if(!label)return;
+  const input=document.getElementById(label.htmlFor);
+  if(input?.checked){
+    e.preventDefault();
+    input.checked=false;
+    const row=input.closest('.check-row');
+    row?.querySelector('.nc-note')?.classList.remove('show');
+    const note=row?.querySelector('.nc-note input');
+    if(note)note.value='';
+  }
+});
 function updateVehicleSide(){ const v=getVehicle($('#recordVehicle').value); const w=$('#mascotWrap'); if(!v){w.className='mascot-wrap empty';w.innerHTML='<span>Selecione um veículo</span>';$('#vehicleSummary').innerHTML='<p>Os dados do veículo aparecerão aqui automaticamente.</p>';return} w.className='mascot-wrap'; w.innerHTML=`<img src="assets/${v.type==='moto'?'tourzinho-moto.jpg':'tourzinho-carro.jpg'}" alt="Tourzinho ${v.type}">`; $('#vehicleSummary').innerHTML=`<h3>${escapeHtml(v.model)}</h3><p><strong>Placa:</strong> ${escapeHtml(v.plate)} • <strong>Marca:</strong> ${escapeHtml(v.brand)}</p><p><strong>Tipo:</strong> ${v.type==='moto'?'Motocicleta':'Carro / Utilitário'} • <strong>Ano:</strong> ${escapeHtml(v.year||'-')}</p><p><strong>Operação:</strong> ${escapeHtml(v.client||'Não vinculada')}</p>`; $('#recordKm').value=v.km||''; }
 function checkDuplicate(){ const v=$('#recordVehicle').value,type=$('#recordType').value,comp=$('#recordCompetence').value,week=$('#recordWeek').value; const dup=records().find(r=>r.vehicleId===v&&r.type===type&&r.competence===comp&&(type!=='wash'||String(r.week)===String(week))); const box=$('#duplicateWarning'); if(dup){box.textContent=type==='wash'?'Já existe uma lavagem deste veículo registrada nesta semana. Um novo salvamento seria duplicado.':'Já existe um checklist deste veículo nesta competência. Um novo salvamento seria duplicado.';box.classList.remove('hidden')}else box.classList.add('hidden'); return !!dup; }
 ['recordType','recordVehicle','recordCompetence','recordWeek'].forEach(id=>$('#'+id).addEventListener('change',renderRecordForm));
@@ -128,7 +196,7 @@ $('#recordForm').onsubmit=async e=>{
   const collectionName=type==='wash'?'lavagens':'checklists', ref=db.collection(collectionName).doc(id), vehicleRef=db.collection('veiculos').doc(v.id);
   try{
     await db.runTransaction(async tx=>{const existing=await tx.get(ref);if(existing.exists)throw new Error('DUPLICATE');tx.set(ref,{...rec,createdAt:FieldValue.serverTimestamp()});tx.set(vehicleRef,{km:rec.km,updatedAt:FieldValue.serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});});
-    toast(`Registro ${code} salvo no Firebase.`,'success'); resetRecordForm(); go('historico');
+    toast(`Registro ${code} salvo no Firebase.`,'success'); playCompletionChime(); resetRecordForm(); go('historico');
   }catch(err){console.error(err);toast(err.message==='DUPLICATE'?'Este registro já existe no Firebase.':'Não foi possível salvar. Verifique a conexão e as regras do Firestore.','error')}
 };
 function resetRecordForm(){ const responsible=$('#recordResponsible').value||userLabel(); $('#recordForm').reset(); $('#recordResponsible').value=responsible; $('#recordCompetence').value=currentCompetence(); $('#photoPreview').innerHTML=''; renderRecordForm(); }
@@ -147,7 +215,7 @@ window.vehicleTimeline=id=>{go('historico');const v=getVehicle(id);$('#historySe
 
 function renderHistory(){ const term=$('#historySearch').value.toLowerCase(),type=$('#historyType').value,month=$('#historyMonth').value,ncf=$('#historyNc').value; const rs=records().filter(r=>{const v=getVehicle(r.vehicleId)||{};const text=`${r.vehiclePlate} ${r.vehicleModel} ${v.brand||''}`.toLowerCase();const nc=recordNCCount(r)>0;return(!term||text.includes(term))&&(!type||r.type===type)&&(!month||r.competence===month)&&(!ncf||(ncf==='nc'?nc:!nc))}).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)); $('#historyTable').innerHTML=rs.length?`<table class="data-table"><thead><tr><th>Código</th><th>Data/hora</th><th>Tipo</th><th>Veículo</th><th>KM</th><th>Responsável</th><th>NC</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr><td><strong>${escapeHtml(r.code)}</strong></td><td>${formatDateTime(r.createdAt)}</td><td>${r.type==='wash'?'Lavagem':'Checklist'}</td><td>${escapeHtml(r.vehiclePlate)} — ${escapeHtml(r.vehicleModel)}</td><td>${Number(r.km).toLocaleString('pt-BR')}</td><td>${escapeHtml(r.responsible)}</td><td><span class="badge ${recordNCCount(r)?'nc':'ok'}">${recordNCCount(r)}</span></td><td><button class="btn btn-ghost btn-small" onclick="openReport('${r.id}')">Ver / PDF</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty-state">Nenhum registro encontrado com os filtros informados.</div>'; }
 ['historySearch','historyType','historyMonth','historyNc'].forEach(id=>$('#'+id).addEventListener(id==='historySearch'?'input':'change',renderHistory));
-window.openReport=id=>{const r=records().find(x=>x.id===id);if(!r)return;const v=getVehicle(r.vehicleId)||{},items=Object.entries(r.items||{});$('#modalContent').innerHTML=`<div class="report"><p class="eyebrow">TransTour Logística • Registro eletrônico</p><h2>${r.type==='wash'?'Checklist de Lavagem':'Checklist / Manutenção'}</h2><div class="report-meta"><div><small>Código</small><strong>${escapeHtml(r.code)}</strong></div><div><small>Veículo</small><strong>${escapeHtml(r.vehiclePlate)} — ${escapeHtml(r.vehicleModel)}</strong></div><div><small>Tipo</small><strong>${v.type==='moto'?'Motocicleta':'Carro / Utilitário'}</strong></div><div><small>KM</small><strong>${Number(r.km).toLocaleString('pt-BR')}</strong></div><div><small>Responsável</small><strong>${escapeHtml(r.responsible)}</strong></div><div><small>Data/hora</small><strong>${formatDateTime(r.createdAt)}</strong></div></div><div class="report-items">${items.map(([k,x])=>`<div class="report-item"><span>${escapeHtml(k)}${x.note?`<br><small>${escapeHtml(x.note)}</small>`:''}</span><strong>${x.status==='yes'?'SIM':x.status==='no'?'NÃO':'N/A'}</strong></div>`).join('')}</div>${r.notes?`<p><strong>Observações:</strong> ${escapeHtml(r.notes)}</p>`:''}${r.photos?.external?`<div class="report-photos"><img src="${r.photos.external}"><img src="${r.photos.internal}"></div>`:''}<div class="report-actions"><button class="btn btn-primary" onclick="window.print()">Gerar / Imprimir PDF</button></div></div>`;$('#modal').classList.remove('hidden')};
+window.openReport=id=>{const r=records().find(x=>x.id===id);if(!r)return;const v=getVehicle(r.vehicleId)||{},items=Object.entries(r.items||{});$('#modalContent').innerHTML=`<div class="report"><div class="report-header"><img src="assets/logo-transtour.png" alt="TransTour Logística" class="report-logo"><div><p class="eyebrow">TransTour Logística • Registro eletrônico</p><h2>${r.type==='wash'?'Checklist de Lavagem':'Checklist / Manutenção'}</h2></div></div><div class="report-meta"><div><small>Código</small><strong>${escapeHtml(r.code)}</strong></div><div><small>Veículo</small><strong>${escapeHtml(r.vehiclePlate)} — ${escapeHtml(r.vehicleModel)}</strong></div><div><small>Tipo</small><strong>${v.type==='moto'?'Motocicleta':'Carro / Utilitário'}</strong></div><div><small>KM</small><strong>${Number(r.km).toLocaleString('pt-BR')}</strong></div><div><small>Responsável</small><strong>${escapeHtml(r.responsible)}</strong></div><div><small>Data/hora</small><strong>${formatDateTime(r.createdAt)}</strong></div></div><div class="report-items">${items.map(([k,x])=>`<div class="report-item"><span>${escapeHtml(k)}${x.note?`<br><small>${escapeHtml(x.note)}</small>`:''}</span><strong>${x.status==='yes'?'SIM':x.status==='no'?'NÃO':'N/A'}</strong></div>`).join('')}</div>${r.notes?`<p class="report-notes"><strong>Observações:</strong> ${escapeHtml(r.notes)}</p>`:''}${r.photos?.external?`<div class="report-photos"><img src="${r.photos.external}"><img src="${r.photos.internal}"></div>`:''}<div class="report-signature"><span>Responsável pelo registro</span><strong>${escapeHtml(r.responsible)}</strong><small>${formatDateTime(r.createdAt)}</small></div><div class="report-actions"><button class="btn btn-primary" onclick="window.print()">Gerar / Imprimir PDF</button></div></div>`;$('#modal').classList.remove('hidden')};
 $('#modalClose').onclick=()=>$('#modal').classList.add('hidden'); $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))$('#modal').classList.add('hidden')});
 $('#exportCsvBtn').onclick=()=>{const rs=records();if(!rs.length)return toast('Não há registros para exportar.');const rows=[['Código','Data','Tipo','Placa','Modelo','KM','Responsável','Competência','Semana','Não conformidades','Observações'],...rs.map(r=>[r.code,r.createdAt,r.type,r.vehiclePlate,r.vehicleModel,r.km,r.responsible,r.competence,r.week||'',recordNCCount(r),r.notes||''])];const csv='\ufeff'+rows.map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='transtour_registros_frota.csv';a.click();URL.revokeObjectURL(a.href)};
 
@@ -169,13 +237,14 @@ async function ensureUserProfile(user){
   const ref=db.collection('usuarios').doc(user.uid); const snap=await ref.get(); if(!snap.exists){await ref.set({email:user.email||'',nome:userLabel(),createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()})} else {await ref.set({email:user.email||'',updatedAt:FieldValue.serverTimestamp()},{merge:true})}
 }
 function showLogin(show){ $('#loginScreen').classList.toggle('hidden',!show); $('.app-shell').classList.toggle('auth-locked',show); }
-$('#loginForm').onsubmit=async e=>{e.preventDefault();const email=$('#loginEmail').value.trim(),password=$('#loginPassword').value;$('#loginError').textContent='';$('#loginBtn').disabled=true;try{await auth.signInWithEmailAndPassword(email,password)}catch(err){console.error(err);$('#loginError').textContent='E-mail ou senha inválidos, ou acesso não autorizado.'}finally{$('#loginBtn').disabled=false}};
+$('#loginForm').onsubmit=async e=>{e.preventDefault();startAmbientMusic();const email=$('#loginEmail').value.trim(),password=$('#loginPassword').value;$('#loginError').textContent='';$('#loginBtn').disabled=true;try{await auth.signInWithEmailAndPassword(email,password)}catch(err){console.error(err);$('#loginError').textContent='E-mail ou senha inválidos, ou acesso não autorizado.'}finally{$('#loginBtn').disabled=false}};
+$('#audioToggle').onclick=()=>setMusicEnabled(!musicEnabled);
 $('#logoutBtn').onclick=()=>auth.signOut();
 
 auth.onAuthStateChanged(async user=>{
-  if(!user){DATA.vehicles=[];DATA.records=[];appReady=false;unsubscribers.forEach(fn=>fn());unsubscribers=[];showLogin(true);return}
+  if(!user){DATA.vehicles=[];DATA.records=[];appReady=false;unsubscribers.forEach(fn=>fn());unsubscribers=[];stopAmbientMusic();showLogin(true);return}
   try{await ensureUserProfile(user)}catch(err){console.warn('Perfil não pôde ser atualizado:',err)}
-  showLogin(false); $('#userEmail').textContent=user.email||'Usuário'; $('#recordResponsible').value=userLabel(); $('#recordCompetence').value=currentCompetence(); subscribeData();
+  showLogin(false); $('#userEmail').textContent=user.email||'Usuário'; $('#recordResponsible').value=userLabel(); $('#recordCompetence').value=currentCompetence(); updateAudioButton(); startAmbientMusic(); subscribeData();
 });
 
 $('#recordCompetence').value=currentCompetence(); renderConfig();
