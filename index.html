@@ -57,7 +57,7 @@
           <p id="pageSubtitle" class="subtitle">Acompanhe lavagens semanais e inspeções mensais em uma única visão.</p>
         </div>
         <div class="topbar-actions">
-          <div class="user-chip"><small>Conectado como</small><strong id="userEmail">—</strong></div>
+          <div class="user-chip"><small>Conectado como</small><strong id="userEmail">—</strong><span id="userRole">—</span><span id="userScope">—</span></div>
           <div class="clock-card"><span id="clockDate"></span><strong id="clockTime"></strong></div>
           <button class="btn btn-ghost audio-toggle" id="audioToggle" type="button" aria-pressed="true" title="Ativar ou silenciar a trilha ambiente">🔊 Música</button>
           <button class="btn btn-ghost" id="logoutBtn">Sair</button>
@@ -67,6 +67,7 @@
 
       <section id="view-dashboard" class="view active">
         <div class="filterbar card">
+          <div class="field compact" id="dashClientField"><label>Cliente</label><select id="dashClient"><option value="">Todos permitidos</option></select></div>
           <div class="field compact"><label>Ano</label><select id="dashYear"></select></div>
           <div class="field compact"><label>Mês</label><select id="dashMonth"></select></div>
           <div class="field compact"><label>Tipo</label><select id="dashType"><option value="">Todos</option><option value="carro">Carro / Utilitário</option><option value="moto">Moto</option></select></div>
@@ -76,6 +77,8 @@
         </div>
 
         <div class="kpis" id="kpiGrid"></div>
+
+        <div class="card section-card dashboard-detail hidden" id="dashboardDetail"></div>
 
         <div class="grid-two">
           <div class="card section-card">
@@ -117,10 +120,10 @@
             <div id="dynamicChecklist" class="checklist-area"></div>
 
             <div id="photosArea" class="photo-area">
-              <div class="section-head small"><div><p class="eyebrow">Evidências</p><h3>Fotos obrigatórias da lavagem</h3></div></div>
+              <div class="section-head small"><div><p class="eyebrow">Evidências</p><h3 id="photoAreaTitle">Fotos da lavagem</h3></div><span id="photoRule" class="pill">2 obrigatórias</span></div>
               <div class="photo-grid">
-                <label class="upload-box"><span class="upload-icon">＋</span><strong>Foto externa *</strong><small>Frente/lateral do veículo após lavagem</small><input id="photoExternal" type="file" accept="image/*" capture="environment"></label>
-                <label class="upload-box"><span class="upload-icon">＋</span><strong>Foto interna *</strong><small>Cabine/compartimento interno após limpeza</small><input id="photoInternal" type="file" accept="image/*" capture="environment"></label>
+                <label class="upload-box"><span class="upload-icon">＋</span><strong id="photoOneTitle">Foto externa *</strong><small id="photoOneHelp">Frente/lateral do veículo após lavagem</small><input id="photoOne" type="file" accept="image/*" capture="environment"></label>
+                <label class="upload-box"><span class="upload-icon">＋</span><strong id="photoTwoTitle">Foto interna *</strong><small id="photoTwoHelp">Cabine/compartimento interno após limpeza</small><input id="photoTwo" type="file" accept="image/*" capture="environment"></label>
               </div>
               <div id="photoPreview" class="photo-preview"></div>
             </div>
@@ -161,7 +164,7 @@
               <div class="field"><label>Modelo *</label><input id="vehicleModel" placeholder="Fiorino Endurance" required></div>
               <div class="field"><label>Ano</label><input id="vehicleYear" type="number" min="1980" max="2100" placeholder="2020"></div>
               <div class="field"><label>Nº da frota</label><input id="vehicleFleetNumber" placeholder="Opcional"></div>
-              <div class="field"><label>Cliente / operação</label><input id="vehicleClient" placeholder="Opcional"></div>
+              <div class="field"><label>Cliente / operação *</label><select id="vehicleClient" required><option value="">Selecione...</option></select></div>
               <div class="field"><label>Status</label><select id="vehicleStatus"><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></div>
               <div class="field"><label>KM atual</label><input id="vehicleKm" type="number" min="0" placeholder="0"></div>
               <div class="field span-2"><label>Observações</label><textarea id="vehicleNotes" rows="3"></textarea></div>
@@ -188,14 +191,46 @@
         <div class="grid-two">
           <div class="card section-card">
             <div class="section-head"><div><p class="eyebrow">Checklist base</p><h2>Itens configurados</h2></div></div>
-            <p class="muted">Esta primeira versão preserva os itens dos dois modelos enviados e já separa carro/utilitário de moto. Na fase Firebase, estes itens passarão para uma coleção administrativa editável.</p>
+            <p class="muted">Carros/utilitários e motos possuem checklists próprios. Lavagem é semanal; manutenção/checklist é mensal. Ambos aceitam evidências fotográficas.</p>
             <div class="config-stats" id="configStats"></div>
           </div>
           <div class="card section-card">
-            <div class="section-head"><div><p class="eyebrow">Ambiente</p><h2>Conexão Firebase</h2></div></div>
-            <p class="muted">Esta versão grava veículos, lavagens e checklists no Cloud Firestore. As evidências fotográficas estão comprimidas e salvas no próprio registro apenas durante a homologação; na produção, migraremos as fotos para o Cloud Storage.</p>
+            <div class="section-head"><div><p class="eyebrow">Ambiente</p><h2>Firebase + evidências</h2></div></div>
+            <p class="muted">Os dados estruturados ficam no Firestore. Fotos/PDFs ficam referenciados no repositório de evidências; o painel continua sendo o ponto único de consulta.</p>
             <div id="firebaseInfo"></div>
           </div>
+        </div>
+
+        <div class="grid-two lower-grid master-only" id="adminMasterArea">
+          <div class="card section-card">
+            <div class="section-head"><div><p class="eyebrow">Segregação</p><h2>Clientes / operações</h2></div></div>
+            <form id="clientForm" class="form-grid two">
+              <input type="hidden" id="clientId">
+              <div class="field"><label>Nome do cliente *</label><input id="clientName" placeholder="A.C. Camargo" required></div>
+              <div class="field"><label>Código</label><input id="clientCode" placeholder="AC-CAMARGO"></div>
+              <div class="field"><label>Status</label><select id="clientStatus"><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></div>
+              <div class="form-actions"><button type="button" class="btn btn-ghost" id="cancelClient">Limpar</button><button class="btn btn-primary" type="submit">Salvar cliente</button></div>
+            </form>
+            <div id="clientList" class="table-wrap admin-list"></div>
+          </div>
+
+          <div class="card section-card">
+            <div class="section-head"><div><p class="eyebrow">Acessos</p><h2>Perfis de usuários</h2></div></div>
+            <p class="muted">O usuário deve existir no Firebase Authentication. Aqui o Master define o papel e quais operações poderá visualizar.</p>
+            <form id="profileForm" class="form-grid two">
+              <div class="field span-2"><label>E-mail do usuário *</label><input id="profileEmail" type="email" placeholder="usuario@empresa.com.br" required></div>
+              <div class="field"><label>Nome</label><input id="profileName" placeholder="Nome completo"></div>
+              <div class="field"><label>Perfil *</label><select id="profileRole"><option value="coordenacao">Coordenação</option><option value="supervisor">Supervisor/Gestor</option><option value="operador">Operador/Inspetor</option><option value="cliente">Cliente (somente leitura)</option><option value="consulta">Consulta interna</option><option value="master">Master</option></select></div>
+              <div class="field span-2"><label>Clientes permitidos *</label><div id="profileClients" class="client-checks"></div></div>
+              <div class="form-actions span-2"><button type="button" class="btn btn-ghost" id="cancelProfile">Limpar</button><button class="btn btn-primary" type="submit">Salvar perfil</button></div>
+            </form>
+            <div id="profileList" class="table-wrap admin-list"></div>
+          </div>
+        </div>
+
+        <div class="card section-card master-only" id="migrationArea">
+          <div class="section-head"><div><p class="eyebrow">Migração</p><h2>Dados anteriores à segregação por cliente</h2></div><button class="btn btn-ghost" id="backfillRecordsBtn">Vincular registros aos clientes dos veículos</button></div>
+          <p class="muted">Use após revisar o cliente de cada veículo legado. O sistema copiará o clientId/clientName do veículo para lavagens e checklists antigos ainda sem vínculo.</p>
         </div>
       </section>
     </main>
@@ -212,6 +247,8 @@
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
+  <script src="storage-config.js"></script>
+  <script src="storage-adapter.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
