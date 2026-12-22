@@ -57,9 +57,8 @@
           <p id="pageSubtitle" class="subtitle">Acompanhe lavagens semanais e inspeções mensais em uma única visão.</p>
         </div>
         <div class="topbar-actions">
-          <div class="user-chip"><small>Conectado como</small><strong id="userEmail">—</strong><span id="userRole">—</span><span id="userScope">—</span></div>
+          <div class="user-audio-stack"><div class="user-chip"><small>Conectado como</small><strong id="userEmail">—</strong><span id="userRole">—</span><span id="userScope">—</span></div><button class="btn btn-ghost audio-toggle" id="audioToggle" type="button" aria-pressed="true" title="Ativar ou silenciar a trilha ambiente">🔊 Música</button></div>
           <div class="clock-card"><span id="clockDate"></span><strong id="clockTime"></strong></div>
-          <button class="btn btn-ghost audio-toggle" id="audioToggle" type="button" aria-pressed="true" title="Ativar ou silenciar a trilha ambiente">🔊 Música</button>
           <button class="btn btn-ghost" id="logoutBtn">Sair</button>
           <button class="btn btn-primary" data-go="novo">+ Novo registro</button>
         </div>
@@ -111,7 +110,8 @@
               <div class="field"><label>Tipo de registro *</label><select id="recordType" required><option value="wash">Lavagem semanal</option><option value="check">Checklist / manutenção mensal</option></select></div>
               <div class="field"><label>Veículo *</label><select id="recordVehicle" required><option value="">Selecione...</option></select></div>
               <div class="field"><label>KM atual *</label><input id="recordKm" type="number" min="0" placeholder="Ex.: 45218" required></div>
-              <div class="field"><label>Responsável *</label><input id="recordResponsible" type="text" placeholder="Nome completo" required></div>
+              <div class="field"><label>Responsável pelo registro *</label><input id="recordResponsible" type="text" placeholder="Nome completo" required></div>
+              <div class="field"><label>Motorista / condutor *</label><input id="recordDriver" type="text" placeholder="Nome do condutor atual" required></div>
               <div class="field"><label>Competência</label><input id="recordCompetence" type="month" required></div>
               <div class="field" id="weekField"><label>Semana do mês *</label><select id="recordWeek"></select></div>
             </div>
@@ -129,6 +129,8 @@
             </div>
 
             <div class="field"><label>Observações gerais</label><textarea id="recordNotes" rows="4" placeholder="Registre condições relevantes, avarias, pendências ou tratativas."></textarea></div>
+
+            <div class="signature-area"><div class="section-head small"><div><p class="eyebrow">Validação</p><h3>Assinatura digital do responsável *</h3></div><button type="button" class="btn btn-ghost btn-small" id="clearSignature">Limpar assinatura</button></div><canvas id="signaturePad" width="900" height="220" aria-label="Campo para assinatura digital"></canvas><div class="signature-meta"><span>Assine com o mouse, caneta ou dedo.</span><strong id="signatureDateTime">Data/hora serão registradas ao salvar.</strong></div></div>
 
             <div class="form-actions">
               <button type="button" class="btn btn-ghost" id="resetRecord">Limpar</button>
