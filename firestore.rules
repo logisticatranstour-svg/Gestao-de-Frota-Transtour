@@ -2,104 +2,91 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function email() { return signedIn() && request.auth.token.email != null ? request.auth.token.email : ''; }
-    function bootstrapMaster() { return email() == 'roberto.cardoso@transtour.com.br'; }
+    function email() { return signedIn() ? request.auth.token.get('email','') : ''; }
+    function securityPath() { return /databases/$(database)/documents/configuracoes/seguranca; }
+    function bootstrapMaster() { return email() == 'roberto.cardoso@transtour.com.br' && (!exists(securityPath()) || get(securityPath()).data.masterUid == request.auth.uid); }
     function userPath() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
     function hasProfile() { return signedIn() && exists(userPath()); }
     function profile() { return get(userPath()).data; }
-    function role() { return bootstrapMaster() ? 'master' : (hasProfile() ? profile().role : 'pendente'); }
-    function clients() { return hasProfile() && profile().clientesPermitidos != null ? profile().clientesPermitidos : []; }
+    function role() { return bootstrapMaster() ? 'master' : (hasProfile() && profile().get('ativo',true) == true && profile().get('email','') == email() && profile().role != 'master' ? (profile().role == 'operador' ? 'colaborador' : profile().role) : 'pendente'); }
     function isMaster() { return signedIn() && role() == 'master'; }
-    function canSeeClient(clientId) { return isMaster() || (signedIn() && clientId in clients()); }
-    function canOperate(clientId) { return canSeeClient(clientId) && role() in ['master','coordenacao','supervisor','operador']; }
-    function canManageFleet(clientId) { return canSeeClient(clientId) && role() in ['master','coordenacao']; }
-    function canReadDriver(clientId) { return canSeeClient(clientId) && role() in ['master','coordenacao','supervisor','operador']; }
-    function canManageDriver(clientId) { return canSeeClient(clientId) && role() in ['master','coordenacao']; }
-    function sameClientOnUpdate() { return request.resource.data.clientId == resource.data.clientId; }
-
-    match /perfisPorEmail/{emailId} {
-      allow read: if signedIn() && (isMaster() || emailId == email());
-      allow create, update, delete: if isMaster();
+    function clients() { return hasProfile() ? profile().get('clientesPermitidos',[]) : []; }
+    function scope(clientId) { return isMaster() || (signedIn() && role() != 'pendente' && clientId in clients()); }
+    function maxPermission(key) {
+      return (key in ['verFrota','verRegistros'] && role() in ['coordenacao','supervisor','colaborador','motorista','cliente','consulta']) ||
+        (key in ['verMotoristas','verDocumentos'] && role() in ['coordenacao','supervisor','colaborador','motorista','cliente']) ||
+        (key == 'lancarRegistros' && role() in ['coordenacao','supervisor','colaborador','motorista']) ||
+        (key in ['gerenciarFrota','gerenciarMotoristas'] && role() == 'coordenacao') ||
+        (key == 'gerenciarUsuarios' && role() in ['coordenacao','supervisor']);
     }
-
+    function raw(key) { return isMaster() || (hasProfile() && maxPermission(key) && (!('permissoes' in profile()) || key in profile().permissoes)); }
+    function allowed(key) { return raw(key) && (key != 'verDocumentos' || raw('verMotoristas')) && (key != 'lancarRegistros' || (raw('verFrota') && raw('verRegistros') && raw('verMotoristas'))) && (key != 'gerenciarFrota' || raw('verFrota')) && (key != 'gerenciarMotoristas' || (raw('verMotoristas') && raw('verFrota') && raw('verDocumentos') && raw('gerenciarFrota'))); }
+    function access(key,clientId) { return scope(clientId) && allowed(key); }
+    function sameClient() { return request.resource.data.clientId == resource.data.clientId; }
+    function vehiclePath(v) { return /databases/$(database)/documents/veiculos/$(v); }
+    function driverPath(d) { return /databases/$(database)/documents/motoristas/$(d); }
+    function newRecordPath(v) { return v.lastRecordType == 'wash' ? /databases/$(database)/documents/lavagens/$(v.lastRecordId) : /databases/$(database)/documents/checklists/$(v.lastRecordId); }
+    function validOdometer(vehicleId) {
+      let v = request.resource.data;
+      let recPath = newRecordPath(v);
+      return access('lancarRegistros',resource.data.clientId) && v.diff(resource.data).affectedKeys().hasOnly(['km','updatedAt','updatedBy','lastRecordId','lastRecordType']) && v.lastRecordType in ['wash','check'] && (v.km is int || v.km is float) && v.km > resource.data.get('km',0) && v.updatedBy == request.auth.uid && !exists(recPath) && existsAfter(recPath) && getAfter(recPath).data.vehicleId == vehicleId && getAfter(recPath).data.clientId == resource.data.clientId && getAfter(recPath).data.createdBy == request.auth.uid && getAfter(recPath).data.km == v.km;
+    }
+    function evidenceRef(e) { return e is map && e.provider == 'google-drive' && e.fileId is string && e.fileId.size() > 0; }
+    function validRecord(recordId,kind) {
+      let r = request.resource.data;
+      let v = vehiclePath(r.vehicleId);
+      let d = driverPath(r.driverId);
+      return access('lancarRegistros',r.clientId) && r.id == recordId && r.type == kind && r.createdBy == request.auth.uid && r.photos is map && evidenceRef(r.photos.one) && evidenceRef(r.photos.two) && evidenceRef(r.signature) && (r.km is int || r.km is float) && exists(v) && exists(d) && get(v).data.clientId == r.clientId && get(d).data.clientId == r.clientId && get(d).data.get('status','ativo') != 'inativo' && r.previousKm == get(v).data.get('km',0) && r.km > r.previousKm && getAfter(v).data.km == r.km && getAfter(v).data.lastRecordId == recordId && getAfter(v).data.lastRecordType == kind;
+    }
     match /usuarios/{userId} {
       allow read: if signedIn() && (isMaster() || request.auth.uid == userId);
-      allow create: if signedIn() && request.auth.uid == userId && (
-        bootstrapMaster() || (
-          exists(/databases/$(database)/documents/perfisPorEmail/$(email())) &&
-          request.resource.data.role == get(/databases/$(database)/documents/perfisPorEmail/$(email())).data.role &&
-          request.resource.data.clientesPermitidos == get(/databases/$(database)/documents/perfisPorEmail/$(email())).data.clientesPermitidos
-        )
-      );
-      allow update: if isMaster() || (signedIn() && request.auth.uid == userId && (
-        (
-          request.resource.data.role == resource.data.role &&
-          request.resource.data.clientesPermitidos == resource.data.clientesPermitidos
-        ) || (
-          exists(/databases/$(database)/documents/perfisPorEmail/$(email())) &&
-          request.resource.data.role == get(/databases/$(database)/documents/perfisPorEmail/$(email())).data.role &&
-          request.resource.data.clientesPermitidos == get(/databases/$(database)/documents/perfisPorEmail/$(email())).data.clientesPermitidos
-        )
-      ));
-      allow delete: if isMaster();
+      allow create, update: if isMaster() && request.auth.uid == userId && request.resource.data.role == 'master' && request.resource.data.email == email();
+      allow delete: if false;
     }
-
-    match /clientes/{clientId} {
-      allow read: if canSeeClient(clientId);
-      allow create, update, delete: if isMaster();
-    }
-
+    match /perfisPorEmail/{emailId} { allow read: if isMaster(); allow write: if false; }
+    match /clientes/{clientId} { allow read: if scope(clientId); allow write: if isMaster(); }
     match /veiculos/{vehicleId} {
-      allow read: if signedIn() && canSeeClient(resource.data.clientId);
-      allow create: if signedIn() && canManageFleet(request.resource.data.clientId);
-      allow update: if isMaster() || (signedIn() && canManageFleet(resource.data.clientId) && sameClientOnUpdate());
+      allow read: if isMaster() || access('verFrota',resource.data.clientId);
+      allow create: if access('gerenciarFrota',request.resource.data.clientId);
+      allow update: if isMaster() || (access('gerenciarFrota',resource.data.clientId) && sameClient()) || validOdometer(vehicleId);
       allow delete: if isMaster();
     }
-
-    // Perfil operacional. Não contém número de CNH nem arquivo do MOPP.
     match /motoristas/{driverId} {
-      allow read: if signedIn() && canReadDriver(resource.data.clientId);
-      allow create: if signedIn() && canManageDriver(request.resource.data.clientId);
-      allow update: if isMaster() || (signedIn() && canManageDriver(resource.data.clientId) && sameClientOnUpdate());
+      // Cliente consulta projeção sanitizada pelo gateway, não o documento interno.
+      allow read: if isMaster() || (role() != 'cliente' && access('verMotoristas',resource.data.clientId));
+      allow create: if access('gerenciarMotoristas',request.resource.data.clientId);
+      allow update: if isMaster() || (access('gerenciarMotoristas',resource.data.clientId) && sameClient());
       allow delete: if isMaster();
     }
-
-    // Cofre documental: somente Master e Coordenação autorizada ao cliente.
     match /motoristasDocumentos/{driverId} {
-      allow read: if signedIn() && canManageDriver(resource.data.clientId);
-      allow create: if signedIn() && canManageDriver(request.resource.data.clientId);
-      allow update: if isMaster() || (signedIn() && canManageDriver(resource.data.clientId) && sameClientOnUpdate());
-      allow delete: if isMaster();
+      allow read: if isMaster() || access('gerenciarMotoristas',resource.data.clientId);
+      allow create: if access('gerenciarMotoristas',request.resource.data.clientId) && request.resource.data.keys().hasOnly(['id','clientId','cnhNumber','cnhCategory','phone','updatedAtClient','updatedBy','updatedAt']);
+      allow update: if access('gerenciarMotoristas',resource.data.clientId) && sameClient() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['id','clientId','cnhNumber','cnhCategory','phone','updatedAtClient','updatedBy','updatedAt']);
+      allow delete: if false;
     }
-
+    match /motoristasCertificados/{document=**} { allow read, write: if false; }
+    match /auditoriaSeguranca/{document} { allow read: if isMaster(); allow write: if false; }
     match /lavagens/{recordId} {
-      allow read: if signedIn() && canSeeClient(resource.data.clientId);
-      allow create: if signedIn() && canOperate(request.resource.data.clientId);
-      allow update: if isMaster() || (signedIn() && role() == 'coordenacao' && canSeeClient(resource.data.clientId) && sameClientOnUpdate());
-      allow delete: if isMaster();
+      allow read: if isMaster() || access('verRegistros',resource.data.clientId);
+      allow create: if validRecord(recordId,'wash');
+      allow update, delete: if isMaster();
     }
-
     match /checklists/{recordId} {
-      allow read: if signedIn() && canSeeClient(resource.data.clientId);
-      allow create: if signedIn() && canOperate(request.resource.data.clientId);
-      allow update: if isMaster() || (signedIn() && role() == 'coordenacao' && canSeeClient(resource.data.clientId) && sameClientOnUpdate());
-      allow delete: if isMaster();
+      allow read: if isMaster() || access('verRegistros',resource.data.clientId);
+      allow create: if validRecord(recordId,'check');
+      allow update, delete: if isMaster();
     }
-
     match /naoConformidades/{recordId} {
-      allow read: if signedIn() && canSeeClient(resource.data.clientId);
-      allow create: if signedIn() && canOperate(request.resource.data.clientId);
-      allow update: if isMaster() || (signedIn() && role() == 'coordenacao' && canSeeClient(resource.data.clientId) && sameClientOnUpdate());
-      allow delete: if isMaster();
+      allow read: if isMaster() || access('verRegistros',resource.data.clientId);
+      allow create: if access('lancarRegistros',request.resource.data.clientId);
+      allow update, delete: if isMaster();
     }
-
-    match /configuracoes/{documento} {
-      allow read: if signedIn();
-      allow write: if isMaster();
+    match /configuracoes/seguranca {
+      allow read: if isMaster();
+      allow create: if isMaster() && request.resource.data.keys().hasOnly(['masterUid']) && request.resource.data.masterUid == request.auth.uid;
+      allow update, delete: if false;
     }
-
-    match /{document=**} {
-      allow read, write: if false;
-    }
+    match /configuracoes/{documento} { allow read: if documento != 'seguranca' && isMaster(); allow write: if documento != 'seguranca' && isMaster(); }
+    match /{document=**} { allow read, write: if false; }
   }
 }

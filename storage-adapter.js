@@ -1,6 +1,5 @@
 (function(){
   const cfg = window.ttStorageConfig || {};
-  const cache = new Map();
 
   function isDriveReady(){
     return cfg.provider === 'google-drive' && /^https:\/\//i.test(cfg.gatewayUrl || '');
@@ -75,37 +74,27 @@
     throw new Error('DRIVE_GATEWAY_NOT_CONFIGURED');
   }
 
-  async function uploadDocument(file,meta={}){
-    if(!file)return null;
-    if(file.type!=='application/pdf')throw new Error('DOCUMENT_MUST_BE_PDF');
-    if(file.size>5*1024*1024)throw new Error('DOCUMENT_TOO_LARGE');
-    if(!isDriveReady())throw new Error('DRIVE_GATEWAY_NOT_CONFIGURED');
-    const dataUrl=await fileToDataUrl(file),base64=String(dataUrl).split(',')[1];
-    const result=await postGateway({
-      action:'upload',fileName:meta.fileName||file.name,mimeType:'application/pdf',base64,
-      clientId:meta.clientId||'',clientName:meta.clientName||'',plate:meta.plate||'MOTORISTA',
-      competence:meta.competence||'',recordType:meta.recordType||'documentos-motorista',
-      recordId:meta.recordId||'',replaceFileId:meta.replaceFileId||''
-    });
-    return{provider:'google-drive',fileId:result.fileId,name:result.name||file.name,mimeType:'application/pdf',size:result.size||null};
-  }
-
   async function resolve(ref){
     if(!ref) return null;
-    if(typeof ref==='string') return ref; // compatibilidade V4
-    if(ref.provider==='inline') return ref.dataUrl||null;
+    if(typeof ref==='string') return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ref)?ref:null; // compatibilidade V4
+    if(ref.provider==='inline') return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ref.dataUrl||'')?ref.dataUrl:null;
     if(ref.provider==='google-drive' && ref.fileId){
-      if(cache.has(ref.fileId)) return cache.get(ref.fileId);
       const result=await postGateway({action:'download',fileId:ref.fileId});
       const url=`data:${result.mimeType||'image/jpeg'};base64,${result.base64}`;
-      cache.set(ref.fileId,url); return url;
+      return url; // revalida permissão em cada consulta; não persiste evidências
     }
     return null;
   }
 
   window.ttEvidenceStorage={
     upload,
-    uploadDocument,
+    request:postGateway,
+    async uploadCertificate(file,meta){
+      if(!file||file.type!=='application/pdf'||file.size>5*1024*1024)throw new Error('Selecione um PDF de até 5 MB.');
+      const base64=String(await fileToDataUrl(file)).split(',')[1];
+      return postGateway({action:'uploadCertificate',...meta,base64});
+    },
+    clearCache:()=>{},
     resolve,
     compressImage,
     isDriveReady,

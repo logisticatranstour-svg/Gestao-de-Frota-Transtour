@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <div id="loginScreen" class="login-screen">
@@ -80,7 +80,7 @@
 
         <div class="card section-card dashboard-detail hidden" id="dashboardDetail"></div>
 
-        <div class="grid-two">
+        <div class="grid-two" id="dashboardProgress">
           <div class="card section-card">
             <div class="section-head"><div><p class="eyebrow">Conformidade mensal</p><h2>Lavagem semanal</h2></div><span class="pill">Meta por semanas do mês</span></div>
             <div id="washProgressList" class="progress-list"></div>
@@ -91,7 +91,7 @@
           </div>
         </div>
 
-        <div class="grid-two lower-grid">
+        <div class="grid-two lower-grid" id="dashboardCharts">
           <div class="card section-card">
             <div class="section-head"><div><p class="eyebrow">Volume</p><h2>Registros por tipo</h2></div></div>
             <div id="typeChart" class="bar-chart"></div>
@@ -105,6 +105,7 @@
         <div class="card section-card driver-governance" id="driverGovernance">
           <div class="section-head"><div><p class="eyebrow">Governança de pessoas</p><h2>Motoristas e documentos</h2></div><button class="btn btn-ghost" type="button" data-go="motoristas">Abrir gestão de motoristas</button></div>
           <div class="driver-kpis" id="driverKpis"></div>
+          <div class="driver-filter-summary hidden" id="driverFilterSummary"><strong id="driverFilterText"></strong><button type="button" class="btn btn-ghost btn-small" id="clearDriverFilter">Limpar filtro</button></div>
           <div class="grid-two driver-alert-grid"><div><h3>Vencimentos prioritários</h3><div id="driverAlerts" class="driver-alert-list"></div></div><div><h3>Vínculos atuais</h3><div id="driverLinks" class="driver-alert-list"></div></div></div>
         </div>
       </section>
@@ -188,7 +189,7 @@
             <div class="field"><label>Validade da reciclagem</label><input id="driverTrainingMonths" type="number" min="1" max="60" value="12"></div>
             <div class="field"><label>Número da CNH</label><input id="driverCnhNumber" autocomplete="off"></div>
             <div class="field"><label>Categoria da CNH</label><input id="driverCnhCategory" maxlength="5" placeholder="Ex.: D"></div>
-            <div class="field"><label>Documento MOPP (PDF, até 5 MB)</label><input id="driverMoppFile" type="file" accept="application/pdf"></div>
+            <div class="field"><label>Certificados</label><p class="muted">Após salvar, abra os detalhes do motorista para anexar os PDFs.</p></div>
             <div class="field span-2"><label>Observações</label><textarea id="driverNotes" rows="3"></textarea></div>
             <div class="form-actions span-2"><button type="button" class="btn btn-ghost" id="cancelDriver">Cancelar</button><button type="submit" class="btn btn-primary">Salvar motorista</button></div>
           </form>
@@ -235,7 +236,7 @@
       </section>
 
       <section id="view-config" class="view">
-        <div class="grid-two">
+        <div class="grid-two" id="adminEnvironment">
           <div class="card section-card">
             <div class="section-head"><div><p class="eyebrow">Checklist base</p><h2>Itens configurados</h2></div></div>
             <p class="muted">Carros/utilitários e motos possuem checklists próprios. Lavagem é semanal; manutenção/checklist é mensal. Ambos aceitam evidências fotográficas.</p>
@@ -248,8 +249,8 @@
           </div>
         </div>
 
-        <div class="grid-two lower-grid master-only" id="adminMasterArea">
-          <div class="card section-card">
+        <div class="grid-two lower-grid" id="adminMasterArea">
+          <div class="card section-card" id="clientAdminCard">
             <div class="section-head"><div><p class="eyebrow">Segregação</p><h2>Clientes / operações</h2></div></div>
             <form id="clientForm" class="form-grid two">
               <input type="hidden" id="clientId">
@@ -261,15 +262,19 @@
             <div id="clientList" class="table-wrap admin-list"></div>
           </div>
 
-          <div class="card section-card">
-            <div class="section-head"><div><p class="eyebrow">Acessos</p><h2>Perfis de usuários</h2></div></div>
-            <p class="muted">O usuário deve existir no Firebase Authentication. Aqui o Master define o papel e quais operações poderá visualizar.</p>
+          <div class="card section-card" id="userAdminCard">
+            <div class="section-head"><div><p class="eyebrow">Acessos</p><h2>Usuários e permissões</h2></div><button type="button" class="btn btn-ghost btn-small" id="refreshUsers">Atualizar</button></div>
+            <p class="muted">Crie uma conta vinculada aos clientes selecionados. O usuário receberá um e-mail para definir a senha.</p>
             <form id="profileForm" class="form-grid two">
+              <input type="hidden" id="profileUid">
               <div class="field span-2"><label>E-mail do usuário *</label><input id="profileEmail" type="email" placeholder="usuario@empresa.com.br" required></div>
-              <div class="field"><label>Nome</label><input id="profileName" placeholder="Nome completo"></div>
-              <div class="field"><label>Perfil *</label><select id="profileRole"><option value="coordenacao">Coordenação</option><option value="supervisor">Supervisor/Gestor</option><option value="operador">Operador/Inspetor</option><option value="cliente">Cliente (somente leitura)</option><option value="consulta">Consulta interna</option><option value="master">Master</option></select></div>
+              <div class="field"><label>Nome *</label><input id="profileName" placeholder="Nome completo" required></div>
+              <div class="field"><label>Perfil *</label><select id="profileRole"></select></div>
               <div class="field span-2"><label>Clientes permitidos *</label><div id="profileClients" class="client-checks"></div></div>
-              <div class="form-actions span-2"><button type="button" class="btn btn-ghost" id="cancelProfile">Limpar</button><button class="btn btn-primary" type="submit">Salvar perfil</button></div>
+              <div class="field span-2"><label>Permissões concedidas</label><div id="profilePermissions" class="client-checks"></div></div>
+              <div class="field"><label>Status da conta</label><select id="profileActive"><option value="true">Ativa</option><option value="false">Inativa</option></select></div>
+              <label class="client-check" id="linkExistingField"><input type="checkbox" id="linkExisting">Vincular conta Authentication existente (Master)</label>
+              <div class="form-actions span-2"><button type="button" class="btn btn-ghost" id="cancelProfile">Limpar</button><button class="btn btn-primary" id="saveProfile" type="submit">Salvar usuário</button></div>
             </form>
             <div id="profileList" class="table-wrap admin-list"></div>
           </div>
@@ -295,8 +300,11 @@
   <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
   <script src="storage-config.js"></script>
-  <script src="storage-adapter.js"></script>
+  <script src="storage-adapter.js?v=7"></script>
   <script src="fleet-domain.js"></script>
-  <script src="app.js"></script>
+  <script src="access-policy.js?v=7"></script>
+  <script src="portal-v7.js?v=7"></script>
+  <script src="app.js?v=7"></script>
+  <script>initV7();</script>
 </body>
 </html>
