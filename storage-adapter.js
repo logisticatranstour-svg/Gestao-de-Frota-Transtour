@@ -6,11 +6,18 @@
     return cfg.provider === 'google-drive' && /^https:\/\//i.test(cfg.gatewayUrl || '');
   }
 
+  function fileToDataUrl(file){
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
   async function compressImage(file, max=cfg.maxImageDimension||1280, quality=cfg.jpegQuality||0.72){
     if(!file) return null;
-    const src = await new Promise((resolve,reject)=>{
-      const r = new FileReader(); r.onload=()=>resolve(r.result); r.onerror=reject; r.readAsDataURL(file);
-    });
+    const src = await fileToDataUrl(file);
     return await new Promise((resolve,reject)=>{
       const img = new Image();
       img.onload=()=>{
@@ -68,6 +75,21 @@
     throw new Error('DRIVE_GATEWAY_NOT_CONFIGURED');
   }
 
+  async function uploadDocument(file,meta={}){
+    if(!file)return null;
+    if(file.type!=='application/pdf')throw new Error('DOCUMENT_MUST_BE_PDF');
+    if(file.size>5*1024*1024)throw new Error('DOCUMENT_TOO_LARGE');
+    if(!isDriveReady())throw new Error('DRIVE_GATEWAY_NOT_CONFIGURED');
+    const dataUrl=await fileToDataUrl(file),base64=String(dataUrl).split(',')[1];
+    const result=await postGateway({
+      action:'upload',fileName:meta.fileName||file.name,mimeType:'application/pdf',base64,
+      clientId:meta.clientId||'',clientName:meta.clientName||'',plate:meta.plate||'MOTORISTA',
+      competence:meta.competence||'',recordType:meta.recordType||'documentos-motorista',
+      recordId:meta.recordId||'',replaceFileId:meta.replaceFileId||''
+    });
+    return{provider:'google-drive',fileId:result.fileId,name:result.name||file.name,mimeType:'application/pdf',size:result.size||null};
+  }
+
   async function resolve(ref){
     if(!ref) return null;
     if(typeof ref==='string') return ref; // compatibilidade V4
@@ -83,6 +105,7 @@
 
   window.ttEvidenceStorage={
     upload,
+    uploadDocument,
     resolve,
     compressImage,
     isDriveReady,

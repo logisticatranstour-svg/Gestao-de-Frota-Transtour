@@ -40,6 +40,7 @@
         <button class="nav-item active" data-view="dashboard"><span>▦</span> Dashboard</button>
         <button class="nav-item" data-view="novo"><span>＋</span> Novo registro</button>
         <button class="nav-item" data-view="frota"><span>▣</span> Frota</button>
+        <button class="nav-item" data-view="motoristas"><span>♙</span> Motoristas</button>
         <button class="nav-item" data-view="historico"><span>◷</span> Histórico</button>
         <button class="nav-item" data-view="config"><span>⚙</span> Administração</button>
       </nav>
@@ -100,6 +101,12 @@
             <div id="ncList" class="nc-list"></div>
           </div>
         </div>
+
+        <div class="card section-card driver-governance" id="driverGovernance">
+          <div class="section-head"><div><p class="eyebrow">Governança de pessoas</p><h2>Motoristas e documentos</h2></div><button class="btn btn-ghost" type="button" data-go="motoristas">Abrir gestão de motoristas</button></div>
+          <div class="driver-kpis" id="driverKpis"></div>
+          <div class="grid-two driver-alert-grid"><div><h3>Vencimentos prioritários</h3><div id="driverAlerts" class="driver-alert-list"></div></div><div><h3>Vínculos atuais</h3><div id="driverLinks" class="driver-alert-list"></div></div></div>
+        </div>
       </section>
 
       <section id="view-novo" class="view">
@@ -111,7 +118,7 @@
               <div class="field"><label>Veículo *</label><select id="recordVehicle" required><option value="">Selecione...</option></select></div>
               <div class="field"><label>KM atual *</label><input id="recordKm" type="number" min="0" placeholder="Ex.: 45218" required></div>
               <div class="field"><label>Responsável pelo registro *</label><input id="recordResponsible" type="text" placeholder="Nome completo" required></div>
-              <div class="field"><label>Motorista / condutor *</label><input id="recordDriver" type="text" placeholder="Nome do condutor atual" required></div>
+              <div class="field"><label>Motorista / condutor *</label><select id="recordDriver" required><option value="">Selecione...</option></select></div>
               <div class="field"><label>Competência</label><input id="recordCompetence" type="month" required></div>
               <div class="field" id="weekField"><label>Semana do mês *</label><select id="recordWeek"></select></div>
             </div>
@@ -144,10 +151,48 @@
               <div id="mascotWrap" class="mascot-wrap empty"><span>Selecione um veículo</span></div>
             </div>
             <div id="vehicleSummary" class="vehicle-summary"><p>Os dados do veículo aparecerão aqui automaticamente.</p></div>
+            <div id="driverSummary" class="driver-summary"><p>Selecione o motorista para visualizar operação e vencimentos.</p></div>
             <div class="rule-box"><strong>Periodicidade</strong><p id="periodicityText">Lavagem: 1 registro por semana.</p></div>
             <div class="rule-box"><strong>Rastreabilidade</strong><p>A data e a hora são gravadas automaticamente no momento do salvamento.</p></div>
           </aside>
         </form>
+      </section>
+
+      <section id="view-motoristas" class="view">
+        <div class="card section-card">
+          <div class="section-head"><div><p class="eyebrow">Cadastro e governança</p><h2>Motoristas</h2></div><button class="btn btn-primary" id="newDriverBtn" type="button">+ Cadastrar motorista</button></div>
+          <div class="history-filters form-grid four">
+            <div class="field"><label>Buscar motorista</label><input id="driverSearch" placeholder="Nome, operação ou placa"></div>
+            <div class="field"><label>Cliente</label><select id="driverClientFilter"><option value="">Todos permitidos</option></select></div>
+            <div class="field"><label>Documento</label><select id="driverDocumentFilter"><option value="">Todos</option><option value="critico">Próximo do vencimento</option><option value="vencido">Vencido</option><option value="sem-data">Sem data</option></select></div>
+            <div class="field"><label>Status</label><select id="driverStatusFilter"><option value="">Todos</option><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></div>
+          </div>
+          <div id="driverList" class="table-wrap"></div>
+        </div>
+
+        <div class="card section-card driver-form-card hidden" id="driverFormCard">
+          <div class="section-head"><div><p class="eyebrow">Dados do motorista</p><h2 id="driverFormTitle">Novo motorista</h2></div><span class="pill">Dados sensíveis protegidos</span></div>
+          <form id="driverForm" class="form-grid three">
+            <input type="hidden" id="driverId">
+            <div class="field span-2"><label>Nome completo *</label><input id="driverFullName" required></div>
+            <div class="field"><label>Status</label><select id="driverStatus"><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></div>
+            <div class="field"><label>Cliente / operação *</label><select id="driverClient" required><option value="">Selecione...</option></select></div>
+            <div class="field"><label>Área / percurso atual *</label><input id="driverOperation" placeholder="Ex.: coleta hospitalar / rota 08" required></div>
+            <div class="field"><label>Veículo atual</label><select id="driverVehicle"><option value="">Sem vínculo atual</option></select></div>
+            <div class="field"><label>Matrícula</label><input id="driverRegistration"></div>
+            <div class="field"><label>Telefone</label><input id="driverPhone" inputmode="tel"></div>
+            <div class="field"><label>Data de cadastro</label><input id="driverRegisteredAt" type="date" readonly></div>
+            <div class="field"><label>Vencimento da CNH *</label><input id="driverCnhExpiry" type="date" required></div>
+            <div class="field"><label>Vencimento do MOPP</label><input id="driverMoppExpiry" type="date"></div>
+            <div class="field"><label>Última reciclagem Trans Tour</label><input id="driverLastTraining" type="date"></div>
+            <div class="field"><label>Validade da reciclagem</label><input id="driverTrainingMonths" type="number" min="1" max="60" value="12"></div>
+            <div class="field"><label>Número da CNH</label><input id="driverCnhNumber" autocomplete="off"></div>
+            <div class="field"><label>Categoria da CNH</label><input id="driverCnhCategory" maxlength="5" placeholder="Ex.: D"></div>
+            <div class="field"><label>Documento MOPP (PDF, até 5 MB)</label><input id="driverMoppFile" type="file" accept="application/pdf"></div>
+            <div class="field span-2"><label>Observações</label><textarea id="driverNotes" rows="3"></textarea></div>
+            <div class="form-actions span-2"><button type="button" class="btn btn-ghost" id="cancelDriver">Cancelar</button><button type="submit" class="btn btn-primary">Salvar motorista</button></div>
+          </form>
+        </div>
       </section>
 
       <section id="view-frota" class="view">
@@ -251,6 +296,7 @@
   <script src="firebase-config.js"></script>
   <script src="storage-config.js"></script>
   <script src="storage-adapter.js"></script>
+  <script src="fleet-domain.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

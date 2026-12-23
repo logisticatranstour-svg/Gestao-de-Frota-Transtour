@@ -1,6 +1,8 @@
-# TransTour Gestão de Frota — V5 Multioperações
+# TransTour Gestão Integrada de Frota — base V5 e evolução V6
 
 ## O que mudou
+
+> Para publicar a evolução atual, siga primeiro `MIGRACAO_V6.md`.
 
 - Segregação por cliente/operação (`clientId`) em veículos, lavagens e checklists.
 - Perfis: Master, Coordenação, Supervisor/Gestor, Operador/Inspetor, Cliente e Consulta.
@@ -36,7 +38,7 @@ A pasta raiz já criada é:
 
 `TransTour - Gestão de Frota - Evidências`
 
-ID: `1Rxa_FxLpGMRYm9ZppwZs19yJNGn0kp5X`
+ID atual: `17su0wWP5HtjHdg7RXB0J2l1Np43EnneB`
 
 O gateway organiza os arquivos automaticamente em:
 
@@ -64,7 +66,7 @@ gatewayUrl: 'COLE_AQUI_A_URL_EXEC'
 allowInlineFallback: false
 ```
 
-Enquanto `gatewayUrl` estiver vazio, a V5 mantém um fallback temporário inline apenas para homologação. Não use esse modo em produção com grande volume.
+Como o gateway do Drive já foi validado, mantenha `allowInlineFallback: false` para impedir que novas imagens sejam gravadas dentro dos documentos do Firestore.
 
 ## 4. Clientes
 
